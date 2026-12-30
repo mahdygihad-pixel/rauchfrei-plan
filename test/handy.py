@@ -29,6 +29,7 @@ def tippe(t):
         if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.5); return
         sh('input swipe 500 1300 500 700 300'); time.sleep(1)
     bild('fehler'); sys.exit(f'nicht gefunden: {t}\n' + '\n'.join(k.get('text') for k in knoten() if k.get('text')))
+def meldung(): return f'|{PKG}|1|' in sh('cmd notification list')
 def log(): return [z.split('Plan25  :')[-1].split('Plan25:')[-1].strip() for z in adb('logcat', '-d', '-s', 'Plan25').splitlines() if 'Plan25' in z]
 def klingel(): return [z for z in log() if z.startswith('klingelt')]
 def warte(n, sek=60):
@@ -50,8 +51,10 @@ adb('install', '-r', 'bau/rauchfrei-plan.apk'); adb('logcat', '-c')
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(8); bild('1-einrichten')
 
 tippe('Nichts davon trifft auf mich zu'); tippe('Plan starten'); time.sleep(2)
-erlauben = suche('Allow') or suche('Zulassen')
-if erlauben: sh(f'input tap {erlauben[0]} {erlauben[1]}'); time.sleep(2)
+for k in knoten(): # über die Kennung, denn „Allow“ steht auch in der Frage selbst
+    if (k.get('resource-id') or '').endswith('permission_allow_button'):
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', k.get('bounds')))
+        sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}'); time.sleep(2)
 bild('2-vor-dem-start')
 gleich('POST_NOTIFICATIONS: granted=true' in sh(f'dumpsys package {PKG}'), True, 'Benachrichtigungen erlaubt')
 gleich(log()[-1], f'Wecker gestellt: {start}T09:30', 'erster Wecker am nächsten Tag um 9:30')
@@ -62,6 +65,7 @@ uhr(start, '09:29:50'); warte(1); time.sleep(3); bild('3-klingelt-gesperrt')
 gleich(klingel()[-1], 'klingelt: Tablette 1 von 6', 'klingelt um 9:30 bei gesperrtem Handy')
 gleich(log()[-1], f'Wecker gestellt: {start}T09:40', 'nächstes Klingeln nach 10 Minuten')
 gleich('raw/klingel' in sh('dumpsys notification --noredact'), True, 'Meldung mit eigenem Klingelton')
+gleich(meldung(), True, 'Meldung ist da')
 uhr(start, '09:39:50'); warte(2); uhr(start, '09:49:50'); warte(3)
 print('ok: klingelt um 9:40 und 9:50 weiter', flush=True)
 
@@ -69,7 +73,7 @@ sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2)
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(6); bild('4-faellig')
 tippe('Tablette 1 abhaken'); time.sleep(2); bild('5-abgehakt')
 gleich(log()[-1].startswith(f'Wecker gestellt: {start}T11:5'), True, 'nach dem Abhaken um 9:50 erst 2 Stunden später')
-gleich('Tablette 1 von 6' in sh('dumpsys notification --noredact | grep android.title', pruefe=False), False, 'Meldung ist weg')
+gleich(meldung(), False, 'Meldung ist nach dem Abhaken weg')
 vorher = len(klingel())
 uhr(start, '10:00:30'); time.sleep(5); gleich(len(klingel()), vorher, 'Ruhe nach dem Abhaken')
 tippe('Tablette 2 abhaken'); bild('6-zu-frueh'); gleich(bool(suche('Noch nicht nehmen')), True, 'zu früh wird gesperrt'); tippe('Okay, ich warte')
@@ -90,4 +94,11 @@ adb('logcat', '-c'); uhr(start, '11:49:00'); time.sleep(3)
 ziel = [z for z in log() if 'Wecker' in z][-1][-5:]
 uhr(start, f'{ziel[:3]}{int(ziel[3:]) - 1:02d}:50'); warte(1)
 gleich(klingel()[-1], 'klingelt: Tablette 2 von 6', f'klingelt nach dem Neustart um {ziel}')
+
+# Nächster Morgen, gestern Tabletten ausgelassen: Die App öffnet sich über der Sperre und darf den Alarm nicht selbst abstellen
+sh('input keyevent HOME'); time.sleep(1); sh('am kill ' + PKG); sh('input keyevent SLEEP'); adb('logcat', '-c')
+morgen = start + timedelta(days=1); uhr(morgen, '09:29:50'); warte(1); time.sleep(10); bild('7-naechster-morgen')
+gleich(klingel()[-1], 'klingelt: Tablette 1 von 6', 'klingelt am nächsten Morgen um 9:30')
+gleich(PKG in sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False), True, 'App öffnet sich über dem Sperrbildschirm')
+gleich(meldung(), True, 'Alarm bleibt stehen, bis abgehakt wird')
 print('ALLES BESTANDEN')

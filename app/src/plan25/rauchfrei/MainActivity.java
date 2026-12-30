@@ -14,6 +14,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.time.LocalDateTime;
+import java.util.Objects;
 
 /** Zeigt die mitgelieferte index.html und gibt ihr Speicher und Wecker. */
 public class MainActivity extends Activity {
@@ -72,11 +74,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void schreib(String s) { Alarm.daten(MainActivity.this).edit().putString("stand", s).commit(); }
 
         @JavascriptInterface public void alarme(String neu) {
-            String alt = Alarm.daten(MainActivity.this).getString("fenster", "");
-            if (!neu.equals(alt)) {
-                Alarm.daten(MainActivity.this).edit().putString("fenster", neu).commit();
-                getSystemService(NotificationManager.class).cancel(Alarm.MELDUNG); // abgehakt: Ruhe
-            }
+            LocalDateTime jetzt = LocalDateTime.now();
+            String vorher = Alarm.faellig(Alarm.fenster(MainActivity.this), jetzt);
+            Alarm.daten(MainActivity.this).edit().putString("fenster", neu).commit();
+            // Ruhe nur, wenn die fällige Tablette abgehakt wurde. Dass sich die Liste ändert, reicht nicht: Das tut sie auch an jedem neuen Tag.
+            if (!Objects.equals(vorher, Alarm.faellig(Alarm.fenster(MainActivity.this), jetzt)))
+                getSystemService(NotificationManager.class).cancel(Alarm.MELDUNG);
             Alarm.stelle(MainActivity.this);
         }
 
