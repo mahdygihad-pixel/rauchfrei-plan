@@ -19,10 +19,7 @@ def ende(grund):
     bild('fehler'); sys.exit(f'FEHLER: {grund}\n--- vorn: ' + sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False) + '--- Protokoll:\n' + '\n'.join(log()[-15:]) + '\n--- Abstürze:\n' + abstuerze()[-4000:])
 def oeffne():
     print(sh(f'am start -W -n {PKG}/.MainActivity 2>&1', pruefe=False), flush=True)
-    for n in range(30):
-        # Auf dem frischen virtuellen Handy starten die Google-Dienste neu und reißen Apps mit, die gerade WebView laden. Nur dann ein zweiter Versuch.
-        if n == 8 and not vorn() and re.search(rf'am_kill.*{re.escape(PKG)}.*in dying proc com\.google', sh('logcat -b events -d', pruefe=False)):
-            print('Google-Dienste haben die App mitbeendet, zweiter Start', flush=True); sh(f'am start -W -n {PKG}/.MainActivity')
+    for _ in range(30):
         if vorn() and any(k.get('package') == PKG and k.get('text') for k in knoten()): return
         time.sleep(2)
     ende('App ist nicht nach vorn gekommen')
