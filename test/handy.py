@@ -15,9 +15,10 @@ def vorn(): return PKG in sh('dumpsys activity activities | grep -i resumedactiv
 def abstuerze(): # Abstürze und Hänger nur unserer App
     return sh('logcat -b crash -d', pruefe=False) if PKG in sh('logcat -b crash -d', pruefe=False) else sh(f'logcat -b events -d | grep am_anr | grep {PKG}', pruefe=False)
 def ende(grund):
+    with open('bilder/protokoll.txt', 'w', encoding='utf-8') as f: f.write(adb('logcat', '-b', 'all', '-d', pruefe=False))
     bild('fehler'); sys.exit(f'FEHLER: {grund}\n--- vorn: ' + sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False) + '--- Protokoll:\n' + '\n'.join(log()[-15:]) + '\n--- Abstürze:\n' + abstuerze()[-4000:])
 def oeffne():
-    sh(f'am start -W -n {PKG}/.MainActivity')
+    print(sh(f'am start -W -n {PKG}/.MainActivity 2>&1', pruefe=False), flush=True)
     for _ in range(30):
         if vorn() and any(k.get('package') == PKG and k.get('text') for k in knoten()): return
         time.sleep(2)
