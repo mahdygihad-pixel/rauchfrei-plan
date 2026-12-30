@@ -17,12 +17,12 @@ def abstuerze(): # Abstürze und Hänger nur unserer App
 def ende(grund):
     with open('bilder/protokoll.txt', 'w', encoding='utf-8') as f: f.write(adb('logcat', '-b', 'all', '-d', pruefe=False))
     bild('fehler'); sys.exit(f'FEHLER: {grund}\n--- vorn: ' + sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False) + '--- Protokoll:\n' + '\n'.join(log()[-15:]) + '\n--- Abstürze:\n' + abstuerze()[-4000:])
-def oeffne():
+def oeffne(text): # wartet, bis `text` zu sehen ist; der Seitentitel allein steht schon vor dem Inhalt da
     print(sh(f'am start -W -n {PKG}/.MainActivity 2>&1', pruefe=False), flush=True)
     for _ in range(30):
-        if vorn() and any(k.get('package') == PKG and k.get('text') for k in knoten()): return
+        if vorn() and suche(text): return
         time.sleep(2)
-    ende('App ist nicht nach vorn gekommen')
+    ende(f'App zeigt nicht: {text}')
 def knoten():
     for _ in range(6):
         sh('uiautomator dump /sdcard/d.xml', pruefe=False)
@@ -36,10 +36,11 @@ def suche(t):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', k.get('bounds')))
             if y2 - y1 > 8: return (x1 + x2) // 2, (y1 + y2) // 2
 def tippe(t):
-    for _ in range(8):
+    for n in range(14):
         p = suche(t)
         if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.5); return
-        sh('input swipe 500 1300 500 700 300'); time.sleep(1)
+        if n >= 5: sh('input swipe 500 1300 500 700 300') # erst warten, dann scrollen: sonst rutscht der Knopf unter das Alarm-Banner
+        time.sleep(1)
     ende(f'nicht gefunden: {t}\n' + '\n'.join(k.get('text') for k in knoten() if k.get('text')))
 def sperre(): # App zu, Handy gesperrt, Bildschirm aus und keine alte Meldung mehr offen
     sh('input keyevent HOME'); time.sleep(2); sh('am kill ' + PKG); sh('input keyevent SLEEP'); time.sleep(3)
@@ -65,7 +66,7 @@ sh('settings put global hide_error_dialogs 1') # der Startbildschirm des virtuel
 sh('am wait-for-broadcast-idle', pruefe=False); time.sleep(30)
 heute = date(2027, 1, 1); start = heute + timedelta(days=1); uhr(heute, '18:00:00')
 adb('install', '-r', 'bau/rauchfrei-plan.apk'); adb('logcat', '-c')
-oeffne(); time.sleep(2); bild('1-einrichten')
+oeffne('Nichts davon trifft auf mich zu'); time.sleep(2); bild('1-einrichten')
 
 tippe('Nichts davon trifft auf mich zu'); tippe('Plan starten'); time.sleep(2)
 for k in knoten(): # über die Kennung, denn „Allow“ steht auch in der Frage selbst
@@ -88,7 +89,7 @@ uhr(start, '09:39:50'); warte(2); uhr(start, '09:49:50'); warte(3)
 print('ok: klingelt um 9:40 und 9:50 weiter', flush=True)
 
 sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2)
-oeffne(); time.sleep(2); bild('4-faellig')
+oeffne('Tablette 1 abhaken'); time.sleep(2); bild('4-faellig')
 tippe('Tablette 1 abhaken'); time.sleep(2); bild('5-abgehakt')
 gleich(log()[-1].startswith(f'Wecker gestellt: {start}T11:5'), True, 'nach dem Abhaken um 9:50 erst 2 Stunden später')
 gleich(meldung(), False, 'Meldung ist nach dem Abhaken weg')
@@ -115,7 +116,8 @@ uhr(start, f'{ziel[:3]}{int(ziel[3:]) - 1:02d}:50'); warte(1)
 gleich(klingel()[-1], 'klingelt: Tablette 2 von 6', f'klingelt nach dem Neustart um {ziel}')
 
 # Nächster Morgen, gestern nur 2 von 6 genommen: Die App öffnet sich über der Sperre und darf den Alarm nicht selbst abstellen
-sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); oeffne(); tippe('Tablette 2 abhaken'); time.sleep(2)
+sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); oeffne('Tablette 2 abhaken'); tippe('Tablette 2 abhaken'); time.sleep(2)
+gleich(meldung(), False, 'Tablette 2 abgehakt, Meldung weg')
 sperre(); adb('logcat', '-c')
 morgen = start + timedelta(days=1); uhr(morgen, '09:29:50'); warte(1); time.sleep(10); bild('7-naechster-morgen')
 gleich(klingel()[-1], 'klingelt: Tablette 1 von 6', 'klingelt am nächsten Morgen um 9:30')
