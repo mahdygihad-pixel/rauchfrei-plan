@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name">25 Tage rauchfrei</string>
+    <color name="band">#FFD02E</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/band</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/band</item>
+        <item name="android:colorAccent">#B8134F</item>
+    </style>
+</resources>

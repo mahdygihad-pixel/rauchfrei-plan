@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>25 Tage rauchfrei</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#1f1a17;--soft:#5d544d;--band:#ffd02e;--line:#e6ded4;--rot:#b8134f;--aufrot:#fff;--folie1:#f4f5f7;--folie2:#c9ced6;--mulde:#b4bac4;--folientext:#1f1a17;--mild:#fff4cc}
+@media(prefers-color-scheme:dark){:root{--bg:#17141a;--ink:#f6efe6;--soft:#bdb2a8;--band:#33264a;--line:#3b3441;--rot:#ff7fab;--aufrot:#2a0615;--folie1:#6d6a78;--folie2:#4b4857;--mulde:#3a3745;--folientext:#fff;--mild:#221a30}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,button,.zeit,.tag b{font-family:Fredoka,"Nunito Sans",system-ui,sans-serif}
+h1{font-size:clamp(34px,8vw,52px);line-height:1.05;font-weight:600;margin:6px 0 8px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;font-weight:600;margin:0 0 8px}
+p{margin:0 0 12px;max-width:62ch}
+.band{padding:clamp(20px,4vw,52px) max(5vw,16px)}
+.in{max-width:1080px;margin:auto}
+.kopf{background:var(--band)}
+.kopf .in{display:grid;gap:22px}
+#unter{font-size:18px;margin:0}
+button{font-size:17px;font-weight:600;min-height:48px;padding:10px 20px;border-radius:14px;border:2px solid var(--ink);background:none;color:inherit;cursor:pointer}
+button.voll{background:var(--rot);border-color:var(--rot);color:var(--aufrot)}
+button:disabled{cursor:default}button.voll:disabled{background:none;border-color:currentColor;color:inherit}
+:focus-visible{outline:3px solid var(--rot);outline-offset:3px}
+#haupt{width:100%;min-height:58px;font-size:20px;margin-top:14px}
+.blister{background:linear-gradient(160deg,var(--folie1),var(--folie2));color:var(--folientext);border-radius:22px;padding:14px;box-shadow:0 8px 0 rgb(0 0 0/.16)}
+.btitel{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin:0 4px 10px}
+#zellen{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.zelle{display:grid;justify-items:center;gap:6px;padding:10px 4px;border:2px solid transparent;border-radius:16px;min-height:128px;color:inherit;font-size:14px;align-content:start}
+.zelle:disabled{opacity:1}
+.zelle.dran{border-color:var(--rot);background:rgb(255 255 255/.28)}
+.pille{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 34%,#e9e6e2 70%,#cfcac5);box-shadow:3px 5px 0 var(--mulde)}
+.da .pille{background:var(--mulde);box-shadow:inset 3px 4px 0 rgb(0 0 0/.18)}
+.weg .pille{opacity:.35}
+.reihe{display:flex;align-items:center;gap:6px}
+.box{width:24px;height:24px;border:2px solid currentColor;border-radius:6px;display:grid;place-items:center;flex:none;background:rgb(255 255 255/.35)}
+.box svg{width:18px;display:none}
+.da .box{background:var(--rot);border-color:var(--rot);color:var(--aufrot)}.da .box svg{display:block}
+.zeit{font-size:18px;font-weight:600}
+.weg .zeit{text-decoration:line-through}
+.zelle small{font:600 13px/1.2 "Nunito Sans",system-ui,sans-serif}
+#speicher{margin:12px 0 0;font-weight:600}#speicher:empty{display:none}
+.phase{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:16px 0;border-top:1px solid var(--line)}
+.phase div:first-child b{display:block;font-size:18px}
+.phase span{color:var(--soft)}
+.tage{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px}
+.tag{padding:6px 2px;min-height:60px;border:2px solid var(--line);border-radius:12px;font:14px/1.25 "Nunito Sans",system-ui,sans-serif}
+.tag b{display:block;font-size:19px;font-weight:600}
+.tag.fertig{background:var(--rot);color:var(--aufrot);border-color:var(--rot)}
+.tag.heute{border-color:var(--ink)}
+.tag[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.stopp{background:var(--rot);color:var(--aufrot);padding:14px 18px;border-radius:14px;font-weight:700;margin:16px 0 0;max-width:none}
+.zwei{display:grid;gap:28px}
+.knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+ul{margin:0 0 12px;padding-left:20px;max-width:62ch}li{margin-bottom:6px}
+a{color:var(--rot)}
+.klein{color:var(--soft);font-size:15px}
+[hidden]{display:none!important}
+.wahl{display:flex;gap:12px;align-items:flex-start;font-weight:600}.wahl input{width:26px;min-height:26px;height:26px;flex:none;margin:0;accent-color:var(--rot)}
+#start{max-width:620px;margin:auto}
+dialog{border:0;border-radius:22px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+label{display:grid;gap:4px;font-weight:700;margin-bottom:14px}
+input{font:16px "Nunito Sans",system-ui,sans-serif;min-height:48px;padding:8px 12px;border:2px solid var(--soft);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.fehler{color:var(--rot);font-weight:700}.fehler:empty{display:none}
+@media(min-width:760px){.kopf .in{grid-template-columns:1fr 1.15fr;align-items:center}.phase{grid-template-columns:230px minmax(0,1fr);align-items:center}.zwei{grid-template-columns:1fr 1fr;gap:56px}#haupt{width:auto}}
+@media(prefers-reduced-motion:no-preference){.klingelt .dran .pille{animation:w .5s ease-in-out 12 alternate}@keyframes w{from{transform:rotate(-9deg) scale(1)}to{transform:rotate(9deg) scale(1.12)}}}
+</style>
+</head>
+<body>
+<section class="band" id="anfang" hidden><form id="start">
+  <h1>Dein Plan für 25 Tage</h1>
+  <p>Für Tabletten mit Cytisin 1,5 mg (Asmoken). Jede Person braucht eine eigene Packung und einen eigenen Plan.</p>
+  <h2>Nicht nehmen bei</h2>
+  <ul><li>Schwangerschaft, möglicher Schwangerschaft oder Stillzeit</li><li>Allergie gegen den Wirkstoff</li><li>instabiler Angina pectoris, Herzrhythmusstörungen, kürzlichem Herzinfarkt oder Schlaganfall</li><li>Einnahme von Mitteln gegen Tuberkulose</li></ul>
+  <p>Nicht empfohlen unter 18, über 65 oder bei Nieren- oder Leberproblemen. Wer mit der Pille oder anderen Hormonen verhütet, muss zusätzlich Kondome verwenden. Bei anderen Medikamenten oder Erkrankungen zuerst Arzt oder Apotheke fragen.</p>
+  <label class="wahl" for="p3"><input type="checkbox" id="p3">Nichts davon trifft auf mich zu, oder ich habe es ärztlich geklärt</label>
+  <label for="p1">Erster Tag<input type="date" id="p1" required></label>
+  <label for="p2">Erste Tablette um<input type="time" id="p2" value="09:30" required></label>
+  <p class="fehler" id="pe" role="alert"></p>
+  <button class="voll" type="submit">Plan starten</button>
+</form></section>
+
+<header class="band kopf" id="kopf"><div class="in">
+  <div>
+    <div id="datum"></div>
+    <h1 id="titel" aria-live="polite">Einnahmeplan</h1>
+    <p id="unter"></p>
+    <button class="voll" id="haupt" disabled>Tablette abhaken</button>
+    <p id="speicher" role="status"></p>
+  </div>
+  <div class="blister">
+    <div class="btitel"><span id="btag"></span><span id="bzahl"></span></div>
+    <div id="zellen"></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="in">
+  <h2>Deine 25 Tage</h2>
+  <p>Tippe auf einen Tag, um seine Tabletten zu sehen oder nachzutragen. <span id="packung"></span></p>
+  <div id="phasen"></div>
+  <p class="stopp" id="stopp"></p>
+</div></section>
+
+<section class="band" style="background:var(--mild)"><div class="in zwei">
+  <div>
+    <h2>Alarm</h2>
+    <p>Das Handy klingelt, sobald eine Tablette fällig ist, und danach alle 10 Minuten, bis du abhakst. Auch gesperrt und bei geschlossener App. Die optionale zweite Tablette ab Tag 21 klingelt nur einmal.</p>
+    <p>Die Lautstärke ist die deines Weckers.</p>
+  </div>
+  <div>
+    <h2>Einmal ausprobieren</h2>
+    <p>Tippe auf den Knopf und sperre das Handy. Nach einer Minute muss es klingeln.</p>
+    <div class="knoepfe"><button class="voll" id="probe">Probealarm in 1 Minute</button><button id="mel">Benachrichtigungen einstellen</button></div>
+    <p id="probeinfo" role="status"></p>
+    <p class="klein">Bleibt es still? In den Android-Einstellungen beim Akku für diese App „Nicht eingeschränkt“ wählen und die Weckerlautstärke prüfen.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="in zwei">
+  <div>
+    <h2>Beim Einnehmen</h2>
+    <ul>
+      <li>Jede Tablette mit ausreichend Wasser nehmen.</li>
+      <li>Vergessen? Nie die doppelte Menge nehmen. Der Plan rückt die übrigen Tabletten nach hinten.</li>
+      <li>Ab spätestens Tag 5 nicht mehr rauchen, sonst werden Nebenwirkungen stärker.</li>
+      <li>Klappt der Rauchstopp nicht, die Behandlung abbrechen. Ein neuer Versuch geht nach 2 bis 3 Monaten.</li>
+    </ul>
+    <p><b>Zu viel genommen oder Übelkeit, Erbrechen, schneller Puls, Atemprobleme, verschwommenes Sehen, Krämpfe?</b> Nichts mehr nehmen und Hilfe holen: Vergiftungsinformation <a href="tel:+4314064343">01 406 43 43</a>, im Notfall <a href="tel:144">144</a> (Österreich).</p>
+  </div>
+  <div>
+    <h2>Vorher abklären</h2>
+    <p>Nicht nehmen bei Allergie gegen den Wirkstoff, instabiler Angina pectoris, Herzrhythmusstörungen, kürzlichem Herzinfarkt oder Schlaganfall, in Schwangerschaft und Stillzeit.</p>
+    <p>Nicht empfohlen unter 18, über 65 oder bei Nieren- oder Leberproblemen. Nicht zusammen mit Tuberkulose-Mitteln. Bei anderen Medikamenten, Herz- und Gefäßkrankheiten, Bluthochdruck, Diabetes, Magengeschwür oder psychischen Erkrankungen zuerst Arzt oder Apotheke fragen. Die Pille allein reicht nicht: zusätzlich Kondome verwenden.</p>
+    <p class="klein">Alles bleibt auf diesem Handy, die App hat keinen Internetzugang. Private App, nicht vom Hersteller von Asmoken.</p>
+    <p class="klein">Schema und Hinweise aus der <a href="https://asmoken.at/assets/downloads/asmoken_gebrauchsinformation.pdf" target="_blank" rel="noopener">Gebrauchsinformation, Stand Oktober 2025</a>. Es gilt, was Arzt oder Apotheke dir sagen.</p>
+    <div class="knoepfe"><button id="einst">Startzeit ändern</button><button id="neu">Alle Häkchen löschen</button></div>
+  </div>
+</div></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt"><form id="df" method="dialog">
+  <h2 id="dt"></h2><p id="dx"></p>
+  <label id="dl" for="dz">Genommen um<input type="time" id="dz"></label>
+  <p class="fehler" id="de" role="alert"></p>
+  <div class="knoepfe"><button class="voll" id="dok" type="submit"></button><button id="dweg" type="button"></button><button id="dzu" type="button">Zurück</button></div>
+</form></dialog>
+
+<dialog id="sd" aria-labelledby="st"><form id="sf" method="dialog">
+  <h2 id="st">Plan ändern</h2>
+  <label for="s1">Erster Tag<input type="date" id="s1" required></label>
+  <label for="s2">Erste Tablette um<input type="time" id="s2" required></label>
+  <label for="s3">Letzte Tablette spätestens um<input type="time" id="s3" max="23:50" required></label>
+  <p class="klein">Häkchen bleiben beim jeweiligen Behandlungstag. Die Alarme passen sich an.</p>
+  <p class="fehler" id="se" role="alert"></p>
+  <div class="knoepfe"><button class="voll" type="submit">Speichern</button><button type="button" id="szu">Zurück</button></div>
+</form></dialog>
+
+<script>
+// ---------- Rechenlogik (ohne Seite, damit prüfbar) ----------
+// Schema laut Gebrauchsinformation. Zeiten sind Minuten seit Mitternacht.
+const PHASEN = [
+  {von: 1, bis: 3, max: 6, abstand: 120, text: 'Alle 2 Stunden', gap: '2 Stunden'},
+  {von: 4, bis: 12, max: 5, abstand: 150, text: 'Alle 2½ Stunden', gap: '2½ Stunden'},
+  {von: 13, bis: 16, max: 4, abstand: 180, text: 'Alle 3 Stunden', gap: '3 Stunden'},
+  {von: 17, bis: 20, max: 3, abstand: 300, text: 'Alle 5 Stunden', gap: '5 Stunden'},
+  // Für Tag 21-25 nennt die Gebrauchsinformation keinen Abstand; 10 Stunden sind unsere Wahl.
+  {von: 21, bis: 25, max: 2, abstand: 600, text: '1 bis 2 am Tag', gap: '10 Stunden', frei: true},
+];
+
+const phase = tag => PHASEN.find(p => tag <= p.bis);
+const uhr = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+const feld = m => uhr(m).padStart(5, '0');
+const ausFeld = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const datumVon = (plan, tag) => { const [y, m, d] = plan.start.split('-').map(Number); return new Date(y, m - 1, d + tag - 1); };
+const tagHeute = (plan, d) => { const s = datumVon(plan, 1); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(s.getFullYear(), s.getMonth(), s.getDate())) / 864e5) + 1; };
+
+// jetzt: Minuten seit Mitternacht am laufenden Tag, sonst null.
+function tagesplan(tag, plan, genommen, jetzt) {
+  const p = phase(tag), g = [...genommen].sort((a, b) => a - b);
+  let vor = null;
+  return Array.from({length: p.max}, (_, i) => {
+    if (i < g.length) { vor = g[i]; return {i, t: g[i], da: true}; }
+    let t = plan.first + i * p.abstand;
+    if (vor != null && vor + p.abstand > t) t = vor + p.abstand;
+    vor = jetzt == null ? t : Math.max(t, jetzt);
+    return {i, t, da: false, dran: i === g.length, optional: !!p.frei && i > 0, weg: vor > plan.last};
+  });
+}
+
+// Klingelfenster für Android: ab `von` alle 10 Minuten bis `bis`. Pro Tag nur die nächste offene
+// Tablette, denn weitere werden erst fällig, wenn diese abgehakt ist (dann wird neu berechnet).
+function fenster(plan, tage, jetzt) {
+  const z = n => String(n).padStart(2, '0'), aus = [];
+  for (let tag = Math.max(1, tagHeute(plan, jetzt)); tag <= 25; tag++) {
+    const p = tagesplan(tag, plan, tage[tag] || [], null), n = p.find(s => s.dran);
+    if (!n || n.weg) continue;
+    const d = datumVon(plan, tag), iso = m => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(Math.floor(m / 60))}:${z(m % 60)}`;
+    aus.push({von: iso(n.t), bis: iso(n.optional ? n.t : plan.last), titel: `Tablette ${n.i + 1} von ${p.length}`});
+  }
+  return aus;
+}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const lang = new Intl.DateTimeFormat('de-AT', {weekday: 'long', day: 'numeric', month: 'long'});
+const kurz = new Intl.DateTimeFormat('de-AT', {day: 'numeric', month: 'numeric'});
+const HAKEN = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5 9-12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Verbindung zur Android-Hülle; im Browser (nur zum Testen) ein einfacher Ersatz.
+const A = self.Android || {lies: () => localStorage.getItem('stand') || '', schreib: s => localStorage.setItem('stand', s), alarme() {}, probe() {}, meldungenAn: () => true, meldungen() {}};
+let plan = null, tage = {}, sel = null, bereit = true, aktion = null;
+const minuten = d => d.getHours() * 60 + d.getMinutes();
+const lage = () => { const d = new Date(), h = tagHeute(plan, d); return {d, h, m: minuten(d), an: h >= 1 && h <= 25}; };
+const planFuer = (tag, l = lage()) => tagesplan(tag, plan, tage[tag] || [], tag === l.h ? l.m : null);
+const dauer = m => m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std.' + (m % 60 ? ' ' + m % 60 + ' Min.' : '');
+const setze = (id, html) => { const e = $(id); if (e._h === html) return; const f = document.activeElement?.id; e.innerHTML = e._h = html; if (f && document.activeElement?.id !== f) $(f)?.focus(); };
+const text = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
+
+// ---------- Anzeige ----------
+function zeichne() {
+  $("anfang").hidden = !!plan; $("kopf").hidden = document.querySelector("main").hidden = !plan;
+  if (!plan) return;
+  const l = lage(), tag = sel ?? Math.min(25, Math.max(1, l.h));
+  text('datum', l.an ? `Tag ${l.h} von 25, ${lang.format(l.d)}` : lang.format(l.d));
+  let t, u;
+  if (l.h < 1) { const n = 1 - l.h; t = `Start ${n === 1 ? 'morgen' : 'am ' + kurz.format(datumVon(plan, 1))} um ${uhr(plan.first)}`; u = `Noch ${n === 1 ? '1 Tag' : n + ' Tage'}. Am ersten Tag 6 Tabletten, alle 2 Stunden.`; }
+  else if (l.h > 25) { t = '25 Tage geschafft'; u = 'Die Behandlung ist zu Ende.'; }
+  else {
+    const p = planFuer(l.h, l), n = p.find(s => s.dran), da = p.filter(s => s.da).length;
+    if (!n) { t = 'Für heute fertig'; u = `Höchstmenge von ${p.length} erreicht.` + (l.h < 25 ? ` Weiter morgen um ${uhr(plan.first)}.` : ' Das war der letzte Tag.'); }
+    else if (n.weg) { t = 'Heute keine mehr'; u = 'Die übrigen Tabletten entfallen. Nicht nachholen.'; }
+    else if (n.t <= l.m) { t = `Tablette ${n.i + 1} ist fällig`; u = n.t === l.m ? 'Jetzt mit Wasser nehmen.' : `Seit ${dauer(l.m - n.t)}, geplant um ${uhr(n.t)}.`; }
+    else { t = `Nächste um ${uhr(n.t)}`; u = `In ${dauer(n.t - l.m)} ${n.optional ? 'Die zweite ist optional.' : `Heute ${da} von ${p.length} genommen.`}`; }
+  }
+  text('titel', t); text('unter', u);
+
+  const p = planFuer(tag, l), n = p.find(s => s.dran), zukunft = tag > l.h;
+  text('btag', `Tag ${tag}, ${lang.format(datumVon(plan, tag))}`);
+  text('bzahl', `${p.filter(s => s.da).length}/${p.length}`);
+  setze('zellen', p.map(s => `<button id="z${s.i}" class="zelle ${s.da ? 'da' : ''} ${s.dran && !zukunft ? 'dran' : ''} ${s.weg ? 'weg' : ''}" role="checkbox" aria-checked="${s.da}" aria-label="Tablette ${s.i + 1}, ${uhr(s.t % 1440)}${s.weg ? ', entfällt' : ''}" ${bereit && !zukunft && (s.da || s.dran) ? '' : 'disabled'}><span class="pille"></span><span class="reihe"><span class="box">${HAKEN}</span><span class="zeit">${s.weg && s.t >= 1440 ? '–' : uhr(s.t)}</span></span><small>${s.da ? 'genommen' : s.weg ? 'entfällt' : s.optional ? 'optional' : tag < l.h ? 'offen' : 'Nr. ' + (s.i + 1)}</small></button>`).join(''));
+  const b = $('haupt'); b.disabled = !bereit || zukunft || !n;
+  b.textContent = zukunft ? 'Abhaken geht ab ' + kurz.format(datumVon(plan, tag)) : n ? `Tablette ${n.i + 1} abhaken${tag !== l.h ? ' (Tag ' + tag + ')' : ''}` : 'Alle abgehakt';
+
+  setze('phasen', PHASEN.map(f => `<div class="phase"><div><b>${f.text}</b><span>höchstens ${f.max} pro Tag</span></div><div class="tage">${Array.from({length: f.bis - f.von + 1}, (_, k) => { const x = f.von + k, c = (tage[x] || []).length; return `<button id="t${x}" data-tag="${x}" class="tag ${c >= f.max ? 'fertig' : ''} ${x === l.h ? 'heute' : ''}" aria-pressed="${x === tag}" aria-label="Tag ${x}, ${lang.format(datumVon(plan, x))}, ${c} von ${f.max} genommen"><b>${x}</b>${c ? c + '/' + f.max : kurz.format(datumVon(plan, x))}</button>`; }).join('')}</div></div>`).join(''));
+  const sum = Object.values(tage).reduce((a, g) => a + g.length, 0);
+  text('packung', `${sum} genommen, noch ${Math.max(0, 100 - sum)} von 100 in der Packung.`);
+  text('stopp', `Letzte Zigarette spätestens an Tag 5: ${lang.format(datumVon(plan, 5))}`);
+}
+
+// ---------- Speichern ----------
+function sichere() { A.schreib(JSON.stringify({plan, tage})); stelle(); }
+function stelle() { if (plan) A.alarme(JSON.stringify(fenster(plan, tage, new Date()))); }
+function pruefeMeldungen() {
+  const an = A.meldungenAn(), e = $('speicher'); if (e._an === an) return; e._an = an;
+  e.textContent = an ? '' : 'Benachrichtigungen sind aus. So klingelt nichts!';
+  if (!an) { const b = document.createElement('button'); b.textContent = 'Jetzt erlauben'; b.style.cssText = 'display:block;margin-top:8px'; b.onclick = () => A.meldungen(); e.append(b); }
+}
+function setzeTag(tag, g) { tage[tag] = g.sort((a, b) => a - b); sichere(); zeichne(); }
+// ---------- Abhaken ----------
+function frage(o) {
+  $('dt').textContent = o.titel; $('dx').textContent = o.text; $('de').textContent = '';
+  $('dl').hidden = o.zeit == null; $('dl').style.display = o.zeit == null ? 'none' : ''; $('dz').value = o.zeit == null ? '' : feld(o.zeit);
+  $('dok').textContent = o.ok; $('dweg').textContent = o.weg || ''; $('dweg').style.display = o.weg ? '' : 'none';
+  aktion = o; $('dlg').showModal();
+}
+function tippe(tag, i) {
+  const l = lage(); if (!bereit || tag > l.h) return;
+  const s = planFuer(tag, l)[i], g = tage[tag] || [], heute = tag === l.h;
+  const pruefe = m => heute && m > lage().m ? 'Diese Uhrzeit liegt in der Zukunft.' : '';
+  if (s.da) return frage({titel: `Tablette ${i + 1}`, text: 'Uhrzeit ausbessern oder das Häkchen entfernen.', zeit: s.t, ok: 'Uhrzeit speichern', weg: 'Häkchen entfernen', pruefe,
+    tu: m => { const n = [...(tage[tag] || [])]; n[n.indexOf(s.t)] = m; setzeTag(tag, n); }, tuweg: () => { const n = [...(tage[tag] || [])]; n.splice(n.indexOf(s.t), 1); setzeTag(tag, n); }});
+  if (!s.dran) return;
+  const neu = m => { const n = [...(tage[tag] || [])]; if (n.length < phase(tag).max) setzeTag(tag, [...n, m]); };
+  if (!heute) return frage({titel: `Tag ${tag} nachtragen`, text: `Nur abhaken, wenn du Tablette ${i + 1} an dem Tag wirklich genommen hast.`, zeit: Math.min(s.t, 1439), ok: 'Abhaken', pruefe, tu: neu});
+  if (l.m < s.t) return frage({titel: 'Noch nicht nehmen', text: `Tablette ${i + 1} ist erst um ${uhr(s.t % 1440)} dran${g.length ? `, ${phase(tag).gap} nach der letzten` : ''}.`, ok: 'Okay, ich warte', tu: () => {}, weg: 'Schon genommen',
+    tuweg: () => frage({titel: 'Zu früh genommen', text: 'Trag die echte Uhrzeit ein, damit die nächste Tablette weit genug weg liegt. Bis dahin keine weitere nehmen.', zeit: lage().m, ok: 'Eintragen', pruefe, tu: neu})});
+  if (l.m > s.t + 30 || s.weg) return frage({titel: 'Wann genommen?', text: `Geplant war ${uhr(s.t % 1440)}. Die übrigen Tabletten rücken entsprechend nach. Nie zwei auf einmal nehmen.`, zeit: l.m, ok: 'Abhaken', pruefe, tu: neu});
+  neu(l.m);
+}
+$('df').onsubmit = e => {
+  e.preventDefault(); const o = aktion; let m = null;
+  if (o.zeit != null) { if (!$('dz').value) return void ($('de').textContent = 'Bitte eine Uhrzeit eingeben.'); m = ausFeld($('dz').value); const f = o.pruefe?.(m); if (f) return void ($('de').textContent = f); }
+  $('dlg').close(); o.tu(m);
+};
+$('dweg').onclick = () => { $('dlg').close(); aktion.tuweg(); };
+$('dzu').onclick = () => $('dlg').close();
+$('zellen').onclick = e => { const b = e.target.closest('.zelle'); if (b && !b.disabled) tippe(sel ?? Math.min(25, Math.max(1, lage().h)), +b.id.slice(1)); };
+$('haupt').onclick = () => { const l = lage(), tag = sel ?? Math.min(25, Math.max(1, l.h)), n = planFuer(tag, l).find(s => s.dran); if (n) tippe(tag, n.i); };
+$('phasen').onclick = e => { const b = e.target.closest('.tag'); if (!b) return; const x = +b.dataset.tag; sel = x === lage().h ? null : x; zeichne(); $('kopf').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
+
+// ---------- Einstellungen ----------
+$('einst').onclick = () => { if (!bereit) return; $('s1').value = plan.start; $('s2').value = feld(plan.first); $('s3').value = feld(plan.last); $('se').textContent = ''; $('sd').showModal(); };
+$('szu').onclick = () => $('sd').close();
+$('sf').onsubmit = e => {
+  e.preventDefault(); const n = {start: $('s1').value, first: ausFeld($('s2').value), last: ausFeld($('s3').value)};
+  if (n.last < n.first + 600) return void ($('se').textContent = `Für 6 Tabletten am ersten Tag brauchst du 10 Stunden. Letzte Tablette frühestens um ${n.first + 600 < 1440 ? uhr(n.first + 600) : 'Mitternacht: starte früher'}.`);
+  plan = n; sel = null; $('sd').close(); sichere(); zeichne();
+};
+$('neu').onclick = () => { if (bereit) frage({titel: 'Alle Häkchen löschen?', text: 'Das Protokoll wird geleert und lässt sich nicht wiederherstellen. Startdatum und Uhrzeiten bleiben.', ok: 'Endgültig löschen', tu: () => { tage = {}; sichere(); zeichne(); }}); };
+
+// ---------- Erster Start ----------
+{ const m = new Date(); m.setDate(m.getDate() + 1); $('p1').value = [m.getFullYear(), String(m.getMonth() + 1).padStart(2, '0'), String(m.getDate()).padStart(2, '0')].join('-'); }
+$('start').onsubmit = e => {
+  e.preventDefault(); const first = ausFeld($('p2').value);
+  if (!$('p3').checked) return void ($('pe').textContent = 'Bitte zuerst oben die Hinweise bestätigen.');
+  if (first + 600 > 1430) return void ($('pe').textContent = 'Am ersten Tag brauchst du 10 Stunden für 6 Tabletten. Bitte vor 13:50 beginnen.');
+  plan = {start: $('p1').value, first, last: Math.min(1430, Math.max(1320, first + 660))};
+  sichere(); zeichne(); scrollTo(0, 0); if (!A.meldungenAn()) A.meldungen();
+};
+
+// ---------- Alarm ----------
+$('mel').onclick = () => A.meldungen();
+$('probe').onclick = () => { if (!A.meldungenAn()) return A.meldungen(); A.probe(); $('probeinfo').textContent = 'Läuft. Sperre jetzt das Handy und warte eine Minute.'; };
+
+try { const s = JSON.parse(A.lies()); if (s?.plan) { plan = s.plan; tage = s.tage || {}; } } catch {}
+const takt = () => { zeichne(); pruefeMeldungen(); };
+self.zurueck = () => { stelle(); takt(); }; // ruft Android auf, wenn die App nach vorn kommt
+zurueck();
+setInterval(takt, 5000);
+}
+</script>
+</body>
+</html>

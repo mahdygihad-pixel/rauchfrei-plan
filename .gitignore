@@ -1,0 +1,6 @@
+bau/
+bilder/
+*.p12
+*.jks
+*.keystore
+schluessel/
