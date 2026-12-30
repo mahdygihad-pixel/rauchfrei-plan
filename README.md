@@ -8,6 +8,13 @@ Android-App für das 25-Tage-Einnahmeschema von Cytisin 1,5 mg (Asmoken). Sie kl
 
 Ab Android 8. Abstände und Höchstmengen stammen aus der [Gebrauchsinformation](https://asmoken.at/assets/downloads/asmoken_gebrauchsinformation.pdf), Stand Oktober 2025. Für die Tage 21 bis 25 nennt sie keinen Abstand; die App plant die optionale zweite Tablette 10 Stunden nach der ersten.
 
+## Installieren
+
+1. Auf dem Android-Handy [rauchfrei-plan.apk herunterladen](https://github.com/mahdygihad-pixel/rauchfrei-plan/releases/latest/download/rauchfrei-plan.apk) und öffnen.
+2. Android fragt nach, weil die App nicht aus dem Play Store kommt. Für den Browser „Aus dieser Quelle zulassen“ einschalten und installieren.
+3. App öffnen, Hinweise lesen, Starttag und Uhrzeit einstellen, „Plan starten“ antippen und Benachrichtigungen erlauben.
+4. Weiter unten „Probealarm in 1 Minute“ antippen und das Handy sperren. Klingelt es nicht: Weckerlautstärke prüfen und beim Akku für diese App „Nicht eingeschränkt“ wählen.
+
 Privates Projekt, nicht vom Hersteller. Kein Ersatz für Packungsbeilage, Arzt oder Apotheke.
 
 ## Bauen

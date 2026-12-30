@@ -9,7 +9,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node test/logik.mjs
-      - run: bash bauen.sh
+      - if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: bash bauen.sh
+      - name: Endgültig signiert bauen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORT: ${{ secrets.KEYSTORE_PASSWORT }}
+          CODE: ${{ github.run_number }}
+        run: |
+          export VERSION="${GITHUB_REF_NAME#v}" KEYSTORE_DATEI="$RUNNER_TEMP/plan.p12"
+          base64 -d <<<"$KEYSTORE_B64" > "$KEYSTORE_DATEI"
+          bash bauen.sh
+          rm "$KEYSTORE_DATEI"
       - uses: actions/upload-artifact@v4
         with: {name: test-apk, path: bau/rauchfrei-plan.apk}
       - name: KVM freigeben
@@ -29,3 +41,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: bilder, path: bilder}
+
+  # Nur bei einem Versions-Tag und nur, wenn genau diese signierte Datei den Handytest bestanden hat
+  veroeffentlichen:
+    needs: bauen
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: test-apk}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" rauchfrei-plan.apk --repo "$GITHUB_REPOSITORY" --title "25 Tage rauchfrei ${GITHUB_REF_NAME#v}" --notes "Für Android 8 und neuer. rauchfrei-plan.apk auf dem Handy herunterladen und öffnen. Die Anleitung steht in der README."
