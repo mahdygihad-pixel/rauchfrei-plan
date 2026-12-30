@@ -19,7 +19,10 @@ def ende(grund):
     bild('fehler'); sys.exit(f'FEHLER: {grund}\n--- vorn: ' + sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False) + '--- Protokoll:\n' + '\n'.join(log()[-15:]) + '\n--- Abstürze:\n' + abstuerze()[-4000:])
 def oeffne():
     print(sh(f'am start -W -n {PKG}/.MainActivity 2>&1', pruefe=False), flush=True)
-    for _ in range(30):
+    for n in range(30):
+        # Auf dem frischen virtuellen Handy starten die Google-Dienste neu und reißen Apps mit, die gerade WebView laden. Nur dann ein zweiter Versuch.
+        if n == 8 and not vorn() and re.search(rf'am_kill.*{re.escape(PKG)}.*in dying proc com\.google', sh('logcat -b events -d', pruefe=False)):
+            print('Google-Dienste haben die App mitbeendet, zweiter Start', flush=True); sh(f'am start -W -n {PKG}/.MainActivity')
         if vorn() and any(k.get('package') == PKG and k.get('text') for k in knoten()): return
         time.sleep(2)
     ende('App ist nicht nach vorn gekommen')
@@ -41,6 +44,9 @@ def tippe(t):
         if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.5); return
         sh('input swipe 500 1300 500 700 300'); time.sleep(1)
     ende(f'nicht gefunden: {t}\n' + '\n'.join(k.get('text') for k in knoten() if k.get('text')))
+def sperre(): # App zu, Handy gesperrt, Bildschirm aus und keine alte Meldung mehr offen
+    sh('input keyevent HOME'); time.sleep(2); sh('am kill ' + PKG); sh('input keyevent SLEEP'); time.sleep(3)
+    gleich((meldung(), bool(re.search(r'mWakefulness=(Asleep|Dozing)', sh('dumpsys power')))), (False, True), 'Handy liegt gesperrt da, Bildschirm aus')
 def meldung(): return f'|{PKG}|1|' in sh('cmd notification list')
 def log(): return [z.split('Plan25  :')[-1].split('Plan25:')[-1].strip() for z in adb('logcat', '-d', '-s', 'Plan25').splitlines() if 'Plan25' in z]
 def klingel(): return [z for z in log() if z.startswith('klingelt')]
@@ -74,12 +80,13 @@ gleich('POST_NOTIFICATIONS: granted=true' in sh(f'dumpsys package {PKG}'), True,
 gleich(log()[-1], f'Wecker gestellt: {start}T09:30', 'erster Wecker am nächsten Tag um 9:30')
 
 # App zu, Handy gesperrt
-sh('input keyevent HOME'); sh('am kill ' + PKG); sh('input keyevent SLEEP')
+sperre()
 uhr(start, '09:29:50'); warte(1); time.sleep(3); bild('3-klingelt-gesperrt')
 gleich(klingel()[-1], 'klingelt: Tablette 1 von 6', 'klingelt um 9:30 bei gesperrtem Handy')
 gleich(log()[-1], f'Wecker gestellt: {start}T09:40', 'nächstes Klingeln nach 10 Minuten')
 gleich('raw/klingel' in sh('dumpsys notification --noredact'), True, 'Meldung mit eigenem Klingelton')
 gleich(meldung(), True, 'Meldung ist da')
+gleich(vorn(), True, 'App öffnet sich über dem Sperrbildschirm')
 uhr(start, '09:39:50'); warte(2); uhr(start, '09:49:50'); warte(3)
 print('ok: klingelt um 9:40 und 9:50 weiter', flush=True)
 
@@ -110,11 +117,12 @@ ziel = [z for z in log() if 'Wecker' in z][-1][-5:]
 uhr(start, f'{ziel[:3]}{int(ziel[3:]) - 1:02d}:50'); warte(1)
 gleich(klingel()[-1], 'klingelt: Tablette 2 von 6', f'klingelt nach dem Neustart um {ziel}')
 
-# Nächster Morgen, gestern Tabletten ausgelassen: Die App öffnet sich über der Sperre und darf den Alarm nicht selbst abstellen
-sh('input keyevent HOME'); time.sleep(1); sh('am kill ' + PKG); sh('input keyevent SLEEP'); adb('logcat', '-c')
+# Nächster Morgen, gestern nur 2 von 6 genommen: Die App öffnet sich über der Sperre und darf den Alarm nicht selbst abstellen
+sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2); oeffne(); tippe('Tablette 2 abhaken'); time.sleep(2)
+sperre(); adb('logcat', '-c')
 morgen = start + timedelta(days=1); uhr(morgen, '09:29:50'); warte(1); time.sleep(10); bild('7-naechster-morgen')
 gleich(klingel()[-1], 'klingelt: Tablette 1 von 6', 'klingelt am nächsten Morgen um 9:30')
-gleich(vorn(), True, 'App öffnet sich über dem Sperrbildschirm')
+gleich(vorn(), True, 'App öffnet sich auch am nächsten Morgen')
 gleich(meldung(), True, 'Alarm bleibt stehen, bis abgehakt wird')
 gleich(abstuerze(), '', 'kein Absturz nach dem Neustart')
 print('ALLES BESTANDEN')
