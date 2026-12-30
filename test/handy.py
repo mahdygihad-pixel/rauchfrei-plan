@@ -11,6 +11,17 @@ def adb(*a, pruefe=True):
 def sh(b, **k): return adb('shell', b, **k)
 def bild(n):
     with open(f'bilder/{n}.png', 'wb') as f: f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+def vorn(): return PKG in sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False)
+def abstuerze(): # Abstürze und Hänger nur unserer App
+    return sh('logcat -b crash -d', pruefe=False) if PKG in sh('logcat -b crash -d', pruefe=False) else sh(f'logcat -b events -d | grep am_anr | grep {PKG}', pruefe=False)
+def ende(grund):
+    bild('fehler'); sys.exit(f'FEHLER: {grund}\n--- vorn: ' + sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False) + '--- Protokoll:\n' + '\n'.join(log()[-15:]) + '\n--- Abstürze:\n' + abstuerze()[-4000:])
+def oeffne():
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    for _ in range(30):
+        if vorn() and any(k.get('package') == PKG and k.get('text') for k in knoten()): return
+        time.sleep(2)
+    ende('App ist nicht nach vorn gekommen')
 def knoten():
     for _ in range(6):
         sh('uiautomator dump /sdcard/d.xml', pruefe=False)
@@ -28,7 +39,7 @@ def tippe(t):
         p = suche(t)
         if p: sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.5); return
         sh('input swipe 500 1300 500 700 300'); time.sleep(1)
-    bild('fehler'); sys.exit(f'nicht gefunden: {t}\n' + '\n'.join(k.get('text') for k in knoten() if k.get('text')))
+    ende(f'nicht gefunden: {t}\n' + '\n'.join(k.get('text') for k in knoten() if k.get('text')))
 def meldung(): return f'|{PKG}|1|' in sh('cmd notification list')
 def log(): return [z.split('Plan25  :')[-1].split('Plan25:')[-1].strip() for z in adb('logcat', '-d', '-s', 'Plan25').splitlines() if 'Plan25' in z]
 def klingel(): return [z for z in log() if z.startswith('klingelt')]
@@ -36,19 +47,21 @@ def warte(n, sek=60):
     for _ in range(sek):
         if len(klingel()) >= n: return
         time.sleep(1)
-    bild('fehler'); sys.exit(f'{n}. Klingeln fehlt.\n' + '\n'.join(log()))
+    ende(f'{n}. Klingeln fehlt')
 def uhr(tag, zeit): sh(f"date {tag:%m%d}{zeit[:2]}{zeit[3:5]}{tag:%Y}.{zeit[6:]}"); time.sleep(2)
 def gleich(a, b, was):
-    if a != b: bild('fehler'); sys.exit(f'{was}: erwartet {b}, war {a}')
+    if a != b: ende(f'{was}: erwartet {b}, war {a}')
     print('ok:', was, flush=True)
 
 adb('root'); adb('wait-for-device'); time.sleep(3)
 sh('settings put global auto_time 0'); sh('settings put global auto_time_zone 0', pruefe=False)
 sh('cmd alarm set-timezone Europe/Vienna', pruefe=False); sh('setprop persist.sys.timezone Europe/Vienna')
 sh('settings put system time_12_24 24')
+sh('settings put global hide_error_dialogs 1') # der Startbildschirm des virtuellen Handys hängt anfangs; unsere App prüft abstuerze()
+sh('am wait-for-broadcast-idle', pruefe=False); time.sleep(30)
 heute = date(2027, 1, 1); start = heute + timedelta(days=1); uhr(heute, '18:00:00')
 adb('install', '-r', 'bau/rauchfrei-plan.apk'); adb('logcat', '-c')
-sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(8); bild('1-einrichten')
+oeffne(); time.sleep(2); bild('1-einrichten')
 
 tippe('Nichts davon trifft auf mich zu'); tippe('Plan starten'); time.sleep(2)
 for k in knoten(): # über die Kennung, denn „Allow“ steht auch in der Frage selbst
@@ -70,7 +83,7 @@ uhr(start, '09:39:50'); warte(2); uhr(start, '09:49:50'); warte(3)
 print('ok: klingelt um 9:40 und 9:50 weiter', flush=True)
 
 sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(2)
-sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(6); bild('4-faellig')
+oeffne(); time.sleep(2); bild('4-faellig')
 tippe('Tablette 1 abhaken'); time.sleep(2); bild('5-abgehakt')
 gleich(log()[-1].startswith(f'Wecker gestellt: {start}T11:5'), True, 'nach dem Abhaken um 9:50 erst 2 Stunden später')
 gleich(meldung(), False, 'Meldung ist nach dem Abhaken weg')
@@ -80,6 +93,7 @@ tippe('Tablette 2 abhaken'); bild('6-zu-frueh'); gleich(bool(suche('Noch nicht n
 stand = sh(f'cat /data/data/{PKG}/shared_prefs/plan.xml')
 
 # Neustart ohne die App zu öffnen
+gleich(abstuerze(), '', 'kein Absturz vor dem Neustart')
 adb('reboot'); time.sleep(20); adb('wait-for-device')
 for _ in range(90):
     if sh('getprop sys.boot_completed', pruefe=False).strip() == '1': break
@@ -88,7 +102,7 @@ adb('root'); adb('wait-for-device'); time.sleep(5)
 for _ in range(90):
     if any('Wecker gestellt' in z for z in log()): break
     time.sleep(2)
-else: sys.exit('nach dem Neustart wurde kein Wecker gestellt')
+else: ende('nach dem Neustart wurde kein Wecker gestellt')
 gleich(sh(f'cat /data/data/{PKG}/shared_prefs/plan.xml'), stand, 'Häkchen überleben den Neustart')
 adb('logcat', '-c'); uhr(start, '11:49:00'); time.sleep(3)
 ziel = [z for z in log() if 'Wecker' in z][-1][-5:]
@@ -99,6 +113,7 @@ gleich(klingel()[-1], 'klingelt: Tablette 2 von 6', f'klingelt nach dem Neustart
 sh('input keyevent HOME'); time.sleep(1); sh('am kill ' + PKG); sh('input keyevent SLEEP'); adb('logcat', '-c')
 morgen = start + timedelta(days=1); uhr(morgen, '09:29:50'); warte(1); time.sleep(10); bild('7-naechster-morgen')
 gleich(klingel()[-1], 'klingelt: Tablette 1 von 6', 'klingelt am nächsten Morgen um 9:30')
-gleich(PKG in sh('dumpsys activity activities | grep -i resumedactivity', pruefe=False), True, 'App öffnet sich über dem Sperrbildschirm')
+gleich(vorn(), True, 'App öffnet sich über dem Sperrbildschirm')
 gleich(meldung(), True, 'Alarm bleibt stehen, bis abgehakt wird')
+gleich(abstuerze(), '', 'kein Absturz nach dem Neustart')
 print('ALLES BESTANDEN')
